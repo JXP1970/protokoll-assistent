@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<!-- Protokoll-Assistent · Version 1.2.0 · 2026-06-30 -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="version" content="1.2.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protokoll-Assistent</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2733; --muted:#6b7686;
+    --line:#e2e6ec; --brand:#2f6fed; --brand-dk:#2253c4;
+    --rec:#e23b3b; --ok:#1d9d63; --soft:#eef3ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.5}
+  header.app{background:linear-gradient(135deg,#2f6fed,#5a3fe0);color:#fff;padding:20px 24px}
+  header.app h1{margin:0;font-size:20px;font-weight:650}
+  header.app h1 .ver{font-size:12px;font-weight:500;opacity:.75;margin-left:6px;vertical-align:middle}
+  header.app p{margin:4px 0 0;opacity:.85;font-size:13px}
+  .wrap{max-width:920px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:18px;margin-bottom:18px;box-shadow:0 1px 3px rgba(20,30,50,.04)}
+  .card h2{margin:0 0 14px;font-size:15px;letter-spacing:.2px;color:var(--muted);
+           text-transform:uppercase;font-weight:650}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 4px;font-weight:600}
+  input[type=text],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);
+     border-radius:9px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff}
+  textarea{resize:vertical;min-height:220px;line-height:1.6}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);
+     box-shadow:0 0 0 3px rgba(47,111,237,.12)}
+  .grid3{display:grid;grid-template-columns:1fr 160px 1fr;gap:12px}
+  @media(max-width:680px){.grid3{grid-template-columns:1fr}}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button{cursor:pointer;border:none;border-radius:10px;font-size:14px;font-weight:600;
+         padding:11px 16px;font-family:inherit;transition:.15s;display:inline-flex;
+         gap:8px;align-items:center;justify-content:center}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover:not(:disabled){background:var(--brand-dk)}
+  .btn-ghost{background:var(--soft);color:var(--brand-dk)}
+  .btn-ghost:hover:not(:disabled){background:#e0eaff}
+  .btn-mic{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-mic.recording{background:var(--rec);color:#fff;border-color:var(--rec);
+        animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(226,59,59,.45)}
+        70%{box-shadow:0 0 0 12px rgba(226,59,59,0)}100%{box-shadow:0 0 0 0 rgba(226,59,59,0)}}
+  .dot{width:9px;height:9px;border-radius:50%;background:#fff;display:inline-block}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  .badge{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--soft);
+         color:var(--brand-dk);font-weight:600}
+  .badge.live{background:#fdeaea;color:var(--rec)}
+  details.settings summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600;
+         user-select:none;margin-bottom:8px}
+  .settings-body{padding-top:10px;display:grid;gap:12px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{flex:1;background:#fff;border-radius:0;color:var(--muted);font-weight:600}
+  .seg button.active{background:var(--brand);color:#fff}
+  #output{display:none}
+  .proto{background:#fff;border:1px solid var(--line);border-radius:12px;padding:34px 40px}
+  .proto h1{font-size:22px;margin:0 0 4px}
+  .proto .meta-line{font-size:13px;color:var(--muted);margin:2px 0}
+  .proto hr{border:none;border-top:2px solid var(--ink);margin:16px 0}
+  .proto h3{font-size:15px;margin:22px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+  .proto p{margin:8px 0}
+  .proto ul{margin:8px 0;padding-left:22px}
+  .proto li{margin:5px 0}
+  .proto .footer{margin-top:30px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+  .status{font-size:13px;color:var(--muted);min-height:18px}
+  .spinner{width:15px;height:15px;border:2px solid #cdd6e4;border-top-color:var(--brand);
+         border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .warn{background:#fff7e6;border:1px solid #ffe2a8;color:#8a5a00;padding:10px 12px;
+        border-radius:9px;font-size:13px;margin-top:10px}
+  @media print{
+    body{background:#fff}
+    header.app,.no-print{display:none !important}
+    .wrap{max-width:100%;padding:0}
+    #output{display:block !important}
+    .proto{border:none;padding:0}
+    .card{box-shadow:none;border:none;padding:0;margin:0}
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>📝 Protokoll-Assistent <span id="appVer" class="ver"></span></h1>
+  <p>Notizen tippen oder diktieren – am Ende automatisch ein professionelles Protokoll erzeugen und per Mail versenden.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- METADATEN -->
+  <div class="card no-print">
+    <h2>Sitzungsdaten</h2>
+    <div class="grid3">
+      <div>
+        <label for="m-title">Titel / Anlass</label>
+        <input type="text" id="m-title" placeholder="z. B. Projektbesprechung Bauvorhaben">
+      </div>
+      <div>
+        <label for="m-date">Datum</label>
+        <input type="text" id="m-date">
+      </div>
+      <div>
+        <label for="m-place">Ort</label>
+        <input type="text" id="m-place" placeholder="z. B. Büro / Online">
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label for="m-people">Teilnehmer (mit Komma trennen)</label>
+      <input type="text" id="m-people" placeholder="z. B. J. Pfeifle, M. Müller, K. Berger">
+    </div>
+    <div style="margin-top:12px">
+      <label for="m-mails">E-Mail-Verteiler (Empfänger, mit Komma trennen)</label>
+      <input type="text" id="m-mails" placeholder="z. B. mueller@firma.de, berger@firma.de">
+    </div>
+  </div>
+
+  <!-- NOTIZEN -->
+  <div class="card no-print">
+    <div class="toolbar">
+      <h2 style="margin:0">Notizen</h2>
+      <span id="recBadge" class="badge">bereit</span>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <button id="micBtn" class="btn-mic" type="button">
+        <span class="dot" style="background:var(--rec)"></span> Aufnahme starten
+      </button>
+      <button id="clearBtn" class="btn-ghost" type="button">Leeren</button>
+      <span id="micStatus" class="status"></span>
+    </div>
+    <textarea id="notes" placeholder="Hier tippen … oder auf Aufnahme starten klicken und sprechen. Jeder Gedanke in eine neue Zeile genügt – die App macht daraus ganze Sätze."></textarea>
+    <div class="hint">Tipp: Stichworte reichen. Worte wie <b>Aufgabe:</b>, <b>ToDo:</b>, <b>Entscheidung:</b>, <b>Termin:</b> oder <b>Thema:</b> werden automatisch erkannt und sortiert.</div>
+    <div id="restoreNote" class="hint" style="display:none;color:var(--ok);font-weight:600">✓ Entwurf automatisch wiederhergestellt.</div>
+
+    <details class="settings" style="margin-top:14px">
+      <summary>⚙️ Erweiterte Einstellungen (KI-Qualität, Sprache)</summary>
+      <div class="settings-body">
+        <div>
+          <label>Protokoll-Engine</label>
+          <div class="seg" id="engineSeg">
+            <button type="button" data-mode="offline" class="active">Offline-Aufbereitung</button>
+            <button type="button" data-mode="ai">KI (eigener Key)</button>
+          </div>
+          <div class="hint">Offline funktioniert ohne Internet. KI formuliert die Sätze deutlich natürlicher um.</div>
+        </div>
+        <div id="aiBox" style="display:none">
+          <label for="provider">KI-Anbieter</label>
+          <select id="provider">
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="openai">OpenAI (GPT)</option>
+          </select>
+          <label for="model" style="margin-top:10px">Modell</label>
+          <select id="model"></select>
+          <div class="hint">Opus = höchste Qualität · Sonnet = empfohlen (günstiger) · Haiku = schnell &amp; günstig.</div>
+          <label for="apiKey" style="margin-top:10px">API-Key (wird nur lokal in deinem Browser gespeichert)</label>
+          <input type="password" id="apiKey" placeholder="sk-… / Anthropic-Key" autocomplete="off">
+          <div class="warn">Dein Key bleibt auf diesem Gerät (localStorage) und wird ausschließlich an den gewählten Anbieter gesendet.</div>
+          <div id="openaiWarn" class="warn" style="display:none">Hinweis: OpenAI erlaubt keine direkten Aufrufe aus dem Browser (CORS). Der OpenAI-Modus funktioniert daher meist nur über einen eigenen Proxy. Für die Browser-Nutzung wird <b>Anthropic (Claude)</b> empfohlen.</div>
+        </div>
+        <div>
+          <label for="lang">Diktier-Sprache</label>
+          <select id="lang">
+            <option value="de-DE">Deutsch</option>
+            <option value="en-US">Englisch</option>
+            <option value="fr-FR">Französisch</option>
+          </select>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- AKTION -->
+  <div class="card no-print" style="text-align:center">
+    <button id="genBtn" class="btn-primary" type="button" style="font-size:15px;padding:13px 26px">
+      ✨ Protokoll erstellen
+    </button>
+    <div id="genStatus" class="status" style="margin-top:10px"></div>
+  </div>
+
+  <!-- AUSGABE -->
+  <div id="output">
+    <div class="card">
+      <div class="toolbar no-print">
+        <h2 style="margin:0">Fertiges Protokoll</h2>
+        <div class="row">
+          <button id="copyBtn" class="btn-ghost" type="button">Kopieren</button>
+          <button id="mailBtn" class="btn-ghost" type="button">📧 Per E-Mail</button>
+          <button id="wordBtn" class="btn-ghost" type="button">Word (.doc)</button>
+          <button id="printBtn" class="btn-primary" type="button">Drucken / PDF</button>
+        </div>
+      </div>
+      <div id="proto" class="proto"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){return document.getElementById(id);};
+
+  // ---------- Datum vorbelegen ----------
+  (function(){
+    var d=new Date();
+    $("m-date").value = d.toLocaleDateString("de-DE",{day:"2-digit",month:"long",year:"numeric"});
+  })();
+
+  // ---------- Einstellungen-Speicher ----------
+  var store = {
+    get:function(k,def){try{var v=localStorage.getItem(k);return v===null?def:v;}catch(e){return def;}},
+    set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  };
+  var engineMode = store.get("pa_engine","offline");
+  $("apiKey").value = store.get("pa_key","");
+  $("provider").value = store.get("pa_provider","anthropic");
+  $("m-mails").value = store.get("pa_mails","");
+
+  // ---------- App-Version anzeigen ----------
+  (function(){
+    var m=document.querySelector('meta[name="version"]');
+    if(m && m.content) $("appVer").textContent = "v"+m.content;
+  })();
+
+  // ---------- Auto-Save / Entwurf wiederherstellen ----------
+  var AUTOSAVE = [
+    {id:"m-title", key:"pa_title"},
+    {id:"m-date",  key:"pa_date"},
+    {id:"m-place", key:"pa_place"},
+    {id:"m-people",key:"pa_people"},
+    {id:"notes",   key:"pa_notes"}
+  ];
+  function saveNotes(){ store.set("pa_notes", $("notes").value); }
+  (function(){
+    var restored=false;
+    AUTOSAVE.forEach(function(f){
+      var v=store.get(f.key,null);
+      if(v!==null && v!==""){ $(f.id).value=v; restored=true; }
+    });
+    AUTOSAVE.forEach(function(f){
+      $(f.id).addEventListener("input",function(){ store.set(f.key,this.value); });
+    });
+    if(restored){
+      var n=$("restoreNote"); n.style.display="block";
+      setTimeout(function(){ n.style.display="none"; },5000);
+    }
+  })();
+
+  function applyEngineUI(){
+    Array.prototype.forEach.call($("engineSeg").children,function(b){
+      b.classList.toggle("active", b.dataset.mode===engineMode);
+    });
+    $("aiBox").style.display = engineMode==="ai" ? "block":"none";
+  }
+  applyEngineUI();
+  $("engineSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b)return;
+    engineMode=b.dataset.mode; store.set("pa_engine",engineMode); applyEngineUI();
+  });
+  var MODELS = {
+    anthropic:[
+      {id:"claude-opus-4-8",label:"Claude Opus 4.8 – höchste Qualität"},
+      {id:"claude-sonnet-5",label:"Claude Sonnet 5 – empfohlen"},
+      {id:"claude-haiku-4-5",label:"Claude Haiku 4.5 – schnell & günstig"}
+    ],
+    openai:[
+      {id:"gpt-4o",label:"GPT-4o"},
+      {id:"gpt-4o-mini",label:"GPT-4o mini – günstig"}
+    ]
+  };
+  function defaultModel(prov){ return prov==="openai" ? "gpt-4o-mini" : "claude-sonnet-5"; }
+
+  function applyProviderUI(){
+    var prov=$("provider").value;
+    $("openaiWarn").style.display = prov==="openai" ? "block":"none";
+    var sel=$("model"), saved=store.get("pa_model_"+prov,defaultModel(prov));
+    sel.innerHTML="";
+    MODELS[prov].forEach(function(m){
+      var o=document.createElement("option");
+      o.value=m.id; o.textContent=m.label;
+      if(m.id===saved) o.selected=true;
+      sel.appendChild(o);
+    });
+    if(!sel.value) sel.value=defaultModel(prov);
+  }
+  applyProviderUI();
+  $("apiKey").addEventListener("input",function(){store.set("pa_key",this.value.trim());});
+  $("provider").addEventListener("change",function(){store.set("pa_provider",this.value);applyProviderUI();});
+  $("model").addEventListener("change",function(){store.set("pa_model_"+$("provider").value,this.value);});
+  $("m-mails").addEventListener("input",function(){store.set("pa_mails",this.value.trim());});
+
+  // ---------- Mikrofon / Spracherkennung ----------
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec=null, recording=false, finalBuffer="";
+  var micBtn=$("micBtn"), notes=$("notes");
+
+  function setBadge(text,live){
+    var b=$("recBadge"); b.textContent=text; b.classList.toggle("live",!!live);
+  }
+
+  if(!SR){
+    micBtn.disabled=true;
+    $("micStatus").textContent="Spracherkennung wird von diesem Browser nicht unterstützt (am besten Chrome/Edge).";
+  }
+
+  function startRec(){
+    if(!SR) return;
+    rec=new SR();
+    rec.lang=$("lang").value;
+    rec.continuous=true;
+    rec.interimResults=true;
+    finalBuffer = notes.value && !notes.value.endsWith("\n") ? notes.value+"\n" : notes.value;
+
+    rec.onresult=function(ev){
+      var interim="";
+      for(var i=ev.resultIndex;i<ev.results.length;i++){
+        var t=ev.results[i][0].transcript;
+        if(ev.results[i].isFinal){ finalBuffer += t.trim()+"\n"; }
+        else { interim+=t; }
+      }
+      notes.value = finalBuffer + interim;
+      notes.scrollTop = notes.scrollHeight;
+      saveNotes();
+    };
+    rec.onerror=function(ev){
+      $("micStatus").textContent = ev.error==="not-allowed"
+        ? "Mikrofon-Zugriff wurde blockiert. Bitte im Browser erlauben."
+        : "Fehler: "+ev.error;
+    };
+    rec.onend=function(){ if(recording){ try{rec.start();}catch(e){} } };
+    try{ rec.start(); }catch(e){}
+    recording=true;
+    micBtn.classList.add("recording");
+    micBtn.innerHTML='<span class="dot"></span> Aufnahme stoppen';
+    setBadge("● Aufnahme läuft",true);
+    $("micStatus").textContent="Sprich jetzt – der Text erscheint automatisch.";
+  }
+  function stopRec(){
+    recording=false;
+    if(rec){ try{rec.stop();}catch(e){} }
+    micBtn.classList.remove("recording");
+    micBtn.innerHTML='<span class="dot" style="background:var(--rec)"></span> Aufnahme starten';
+    setBadge("bereit",false);
+    $("micStatus").textContent="";
+    notes.value=finalBuffer.replace(/\n+$/,"\n");
+    saveNotes();
+  }
+  micBtn.addEventListener("click",function(){ recording?stopRec():startRec(); });
+
+  $("clearBtn").addEventListener("click",function(){
+    if(notes.value.trim()==="" || confirm("Notizen wirklich löschen?")){
+      if(recording) stopRec();
+      notes.value=""; finalBuffer=""; saveNotes();
+    }
+  });
+
+  // ============================================================
+  //  OFFLINE-AUFBEREITUNG
+  // ============================================================
+  function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+  function ensureSentence(s){
+    s=s.trim().replace(/\s+/g," ");
+    if(!s) return s;
+    s=cap(s);
+    if(!/[.!?:]$/.test(s)) s+=".";
+    return s;
+  }
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+  var KEY = {
+    task:    /^(aufgabe|todo|to-?do|aufgaben|aktion|action item)\s*[:\-]?\s*/i,
+    decision:/^(entscheidung|beschluss|beschlossen|entschieden)\s*[:\-]?\s*/i,
+    date:    /^(termin|frist|deadline|n[aä]chster termin|wiedervorlage)\s*[:\-]?\s*/i,
+    topic:   /^(thema|punkt|top)\s*[:\-]?\s*/i
+  };
+
+  function buildOffline(){
+    var lines = notes.value.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+    var topics=[], tasks=[], decisions=[], dates=[], general=[];
+    var currentTopic=null;
+
+    lines.forEach(function(line){
+      if(KEY.topic.test(line)){
+        currentTopic={title:ensureSentence(line.replace(KEY.topic,"")), items:[]};
+        topics.push(currentTopic); return;
+      }
+      if(KEY.task.test(line)){ tasks.push(ensureSentence(line.replace(KEY.task,""))); return; }
+      if(KEY.decision.test(line)){ decisions.push(ensureSentence(line.replace(KEY.decision,""))); return; }
+      if(KEY.date.test(line)){ dates.push(ensureSentence(line.replace(KEY.date,""))); return; }
+      var s=ensureSentence(line);
+      if(currentTopic) currentTopic.items.push(s); else general.push(s);
+    });
+
+    var H=[];
+    if(general.length){
+      H.push("<h3>Zusammenfassung</h3>");
+      H.push("<p>"+general.map(esc).join(" ")+"</p>");
+    }
+    if(topics.length){
+      H.push("<h3>Besprochene Themen</h3>");
+      topics.forEach(function(t){
+        H.push("<p><b>"+esc(t.title)+"</b></p>");
+        if(t.items.length) H.push("<ul>"+t.items.map(function(i){return "<li>"+esc(i)+"</li>";}).join("")+"</ul>");
+      });
+    }
+    if(decisions.length){
+      H.push("<h3>Entscheidungen / Beschlüsse</h3>");
+      H.push("<ul>"+decisions.map(function(d){return "<li>"+esc(d)+"</li>";}).join("")+"</ul>");
+    }
+    if(tasks.length){
+      H.push("<h3>Offene Aufgaben (To-Dos)</h3>");
+      H.push("<ul>"+tasks.map(function(t){return "<li>☐ "+esc(t)+"</li>";}).join("")+"</ul>");
+    }
+    if(dates.length){
+      H.push("<h3>Termine &amp; Fristen</h3>");
+      H.push("<ul>"+dates.map(function(d){return "<li>"+esc(d)+"</li>";}).join("")+"</ul>");
+    }
+    if(!H.length) H.push("<p>"+esc(ensureSentence(notes.value))+"</p>");
+    return H.join("\n");
+  }
+
+  // ============================================================
+  //  KI-AUFBEREITUNG (optional)
+  // ============================================================
+  function aiPrompt(meta, raw){
+    return "Du bist ein professioneller Protokollführer. Wandle die folgenden Roh-Notizen einer Sitzung "+
+      "in ein professionelles, gut formuliertes deutsches Protokoll um. "+
+      "Formuliere aus Stichworten vollständige, sachliche Sätze. "+
+      "Gliedere in die Abschnitte (nur wenn Inhalt vorhanden): Zusammenfassung, Besprochene Themen, "+
+      "Entscheidungen/Beschlüsse, Offene Aufgaben (To-Dos), Termine und Fristen. "+
+      "Antworte AUSSCHLIESSLICH als HTML-Fragment mit h3, p, ul, li – ohne html/body, ohne Erklärtext, ohne Markdown.\n\n"+
+      "Sitzung: "+meta.title+" am "+meta.date+(meta.place?(" in "+meta.place):"")+"\n"+
+      "Teilnehmer: "+(meta.people||"-")+"\n\nROH-NOTIZEN:\n"+raw;
+  }
+
+  function callAnthropic(key,prompt,model){
+    return fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"content-type":"application/json","x-api-key":key,
+               "anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:model||"claude-sonnet-5",max_tokens:2000,
+               messages:[{role:"user",content:prompt}]})
+    }).then(function(r){return r.json();}).then(function(j){
+      if(j.error) throw new Error(j.error.message||"Anthropic-Fehler");
+      return j.content[0].text;
+    });
+  }
+  function callOpenAI(key,prompt,model){
+    return fetch("https://api.openai.com/v1/chat/completions",{
+      method:"POST",
+      headers:{"content-type":"application/json","authorization":"Bearer "+key},
+      body:JSON.stringify({model:model||"gpt-4o-mini",temperature:0.3,
+               messages:[{role:"user",content:prompt}]})
+    }).then(function(r){return r.json();}).then(function(j){
+      if(j.error) throw new Error(j.error.message||"OpenAI-Fehler");
+      return j.choices[0].message.content;
+    });
+  }
+  function cleanAI(t){ return t.replace(/```html?/gi,"").replace(/```/g,"").trim(); }
+
+  // ============================================================
+  //  PROTOKOLL ZUSAMMENBAUEN
+  // ============================================================
+  function getMeta(){
+    return {
+      title:$("m-title").value.trim()||"Besprechungsprotokoll",
+      date:$("m-date").value.trim(),
+      place:$("m-place").value.trim(),
+      people:$("m-people").value.trim()
+    };
+  }
+  function renderProto(meta,bodyHtml){
+    var peeps = meta.people
+      ? meta.people.split(",").map(function(p){return p.trim();}).filter(Boolean).join(", ")
+      : "—";
+    var html =
+      '<h1>'+esc(meta.title)+'</h1>'+
+      '<div class="meta-line"><b>Datum:</b> '+esc(meta.date)+(meta.place?'  ·  <b>Ort:</b> '+esc(meta.place):'')+'</div>'+
+      '<div class="meta-line"><b>Teilnehmer:</b> '+esc(peeps)+'</div>'+
+      '<hr>'+ bodyHtml +
+      '<div class="footer">Protokoll erstellt am '+new Date().toLocaleDateString("de-DE")+
+      ' mit dem Protokoll-Assistenten.</div>';
+    $("proto").innerHTML=html;
+    $("output").style.display="block";
+    $("output").scrollIntoView({behavior:"smooth"});
+  }
+
+  $("genBtn").addEventListener("click",function(){
+    if(recording) stopRec();
+    var raw=notes.value.trim();
+    if(!raw){ $("genStatus").textContent="Bitte zuerst Notizen eingeben oder diktieren."; return; }
+    var meta=getMeta();
+
+    if(engineMode==="ai"){
+      var key=$("apiKey").value.trim();
+      if(!key){ $("genStatus").textContent="Bitte API-Key eintragen oder auf Offline-Aufbereitung wechseln."; return; }
+      $("genStatus").innerHTML='<span class="spinner"></span> KI formuliert das Protokoll …';
+      $("genBtn").disabled=true;
+      var prov=$("provider").value;
+      var model=$("model").value;
+      var p=aiPrompt(meta,raw);
+      var call = prov==="anthropic"?callAnthropic(key,p,model):callOpenAI(key,p,model);
+      call.then(function(txt){
+        renderProto(meta,cleanAI(txt));
+        $("genStatus").textContent="Fertig (KI).";
+      }).catch(function(err){
+        $("genStatus").textContent="KI-Fehler: "+err.message+" – Offline-Version wird erstellt.";
+        renderProto(meta,buildOffline());
+      }).then(function(){ $("genBtn").disabled=false; });
+    } else {
+      $("genStatus").textContent="Protokoll wird aufbereitet …";
+      renderProto(meta,buildOffline());
+      $("genStatus").textContent="Fertig.";
+    }
+  });
+
+  // ---------- Export: Drucken / PDF ----------
+  $("printBtn").addEventListener("click",function(){window.print();});
+
+  // ---------- Export: Kopieren ----------
+  $("copyBtn").addEventListener("click",function(){
+    navigator.clipboard.writeText($("proto").innerText).then(function(){
+      $("copyBtn").textContent="Kopiert ✓";
+      setTimeout(function(){$("copyBtn").textContent="Kopieren";},1500);
+    });
+  });
+
+  // ---------- Protokoll als reiner Text (für Mail) ----------
+  function protoToText(){
+    var lines=[];
+    Array.prototype.forEach.call($("proto").children,function(el){
+      var tag=el.tagName.toLowerCase();
+      if(tag==="h1"){ lines.push(el.innerText.toUpperCase()); }
+      else if(tag==="h3"){ lines.push("","=== "+el.innerText.toUpperCase()+" ==="); }
+      else if(tag==="ul"){ Array.prototype.forEach.call(el.children,function(li){lines.push(" - "+li.innerText);}); }
+      else if(tag==="hr"){ lines.push("------------------------------------------------"); }
+      else { lines.push(el.innerText); }
+    });
+    return lines.join("\n");
+  }
+
+  // ---------- Export: Per E-Mail ----------
+  $("mailBtn").addEventListener("click",function(){
+    var meta=getMeta();
+    var to = $("m-mails").value.split(",").map(function(s){return s.trim();}).filter(Boolean).join(",");
+    var body = protoToText();
+    var subject = "Protokoll: "+meta.title+" ("+meta.date+")";
+    var href = "mailto:"+encodeURIComponent(to)+
+               "?subject="+encodeURIComponent(subject)+
+               "&body="+encodeURIComponent(body);
+    if(href.length>1900){
+      navigator.clipboard.writeText(body);
+      alert("Das Protokoll ist recht lang. Der Text wurde in die Zwischenablage kopiert – bitte im geöffneten Mail-Entwurf mit Strg+V einfügen.");
+      href = "mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subject);
+    }
+    window.location.href = href;
+  });
+
+  // ---------- Export: Word ----------
+  $("wordBtn").addEventListener("click",function(){
+    var meta=getMeta();
+    var head='<html xmlns:o="urn:schemas-microsoft-com:office:office" '+
+      'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">'+
+      '<head><meta charset="utf-8"><style>'+
+      'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1f2733}'+
+      'h1{font-size:18pt}h3{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3px}'+
+      'hr{border:none;border-top:2px solid #000}'+
+      '</style></head><body>';
+    var blob=new Blob(['﻿',head,$("proto").innerHTML,'</body></html>'],
+                      {type:"application/msword"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=(meta.title.replace(/[^\wäöüÄÖÜß \-]/g,"")||"Protokoll")+".doc";
+    a.click();
+  });
+
+})();
+</script>
+</body>
+</html>
